@@ -1,181 +1,117 @@
 # Pokémon Legendary Classification
 
-A machine learning project that predicts whether a Pokémon is Legendary based on its base stats. This project demonstrates data preprocessing, feature engineering, and binary classification using Logistic Regression, achieving **94.17% accuracy**.
+Predicting whether a Pokémon is **Legendary** from its base stats and type, using exploratory data analysis, simple feature engineering and an interpretable Logistic Regression model.
 
-## Project Overview
-
-This project analyzes Pokémon statistics from Generations 1-6 to build a predictive model that classifies Pokémon as Legendary or non-Legendary. The model uses various features including base stats (HP, Attack, Defense, etc.), type information, and engineered features to make predictions.
-
-**Key Features:**
-- Binary classification task (Legendary vs. Non-Legendary)
-- Comprehensive data preprocessing and feature engineering
-- Feature analysis with correlation matrices
-- Logistic Regression model with 94%+ accuracy
-- Exploratory data analysis with visualizations
+The main lesson of this project is about **evaluation on imbalanced data**: only about 8% of Pokémon are Legendary, so accuracy alone is misleading. The model ranks Pokémon very well (ROC-AUC 0.98), but at the default 0.5 threshold it finds only 7 of the 20 Legendary Pokémon in the test set.
 
 ## Dataset
 
-The dataset contains information about **800 Pokémon** from Generations 1-6, including:
+- **Source:** Kaggle Pokémon dataset, Generations 1–6
+- **Size:** 800 Pokémon, 13 columns
+- **Target:** `Legendary` (65 Legendary, 8.1%; 735 non-Legendary, 91.9%)
+- **Features:** Type 1, Type 2, Total, HP, Attack, Defense, Sp. Atk, Sp. Def, Speed, Generation
 
-**Features:**
-- **#**: Pokémon ID number
-- **Name**: Pokémon name
-- **Type 1/Type 2**: Pokémon types (e.g., Grass, Poison, Fire)
-- **Total**: Sum of all base stats
-- **HP**: Hit Points
-- **Attack**: Physical attack power
-- **Defense**: Physical defense
-- **Sp. Atk**: Special attack power
-- **Sp. Def**: Special defense
-- **Speed**: Speed statistic
-- **Generation**: Generation number (1-6)
-- **Legendary**: Target variable (True/False)
+## Approach
 
-**Engineered Features:**
-- **Dual Type**: Indicator if Pokémon has two different types
-- **Mega**: Indicator if Pokémon is a Mega Evolution
+1. **Cleaning:** single-type Pokémon have no `Type 2`, so it is filled with `Type 1`.
+2. **Feature engineering:**
+   - `Dual Type`: 1 if the Pokémon has two different types
+   - `Mega`: 1 if the Pokémon is a Mega Evolution (Meganium and Yanmega are excluded because "Mega" is part of their normal name)
+3. **Encoding and scaling:** types are label-encoded; all features are scaled to [0, 1] with `MinMaxScaler`, fitted on the training set only.
+4. **Split:** 70/30 train/test split (`random_state=23`), giving 240 test Pokémon, 20 of them Legendary.
+5. **Model:** Logistic Regression, chosen because its coefficients are easy to explain.
 
-**Source:** The dataset is included in the repository as `Pokemon.csv`
+## Exploratory Analysis
 
-## Technologies Used
-
-- **Python 3.x**
-- **Libraries:**
-  - `pandas` - Data manipulation and analysis
-  - `numpy` - Numerical computations
-  - `scikit-learn` - Machine learning models and preprocessing
-  - `matplotlib` - Data visualization
-  - `seaborn` - Statistical data visualization
-
-## Installation
-
-### Prerequisites
-- Python 3.7 or higher
-- pip package manager
-
-### Setup Instructions
-
-1. **Clone the repository:**
-   ```bash
-   git clone https://github.com/yourusername/pokemon-classification.git
-   cd pokemon-classification
-   ```
-
-2. **Create a virtual environment (recommended):**
-   ```bash
-   python -m venv venv
-   
-   # On Windows
-   venv\Scripts\activate
-   
-   # On macOS/Linux
-   source venv/bin/activate
-   ```
-
-3. **Install required packages:**
-   ```bash
-   pip install pandas numpy scikit-learn matplotlib seaborn tensorflow
-   ```
-
-   Or install from requirements file (if available):
-   ```bash
-   pip install -r requirements.txt
-   ```
-
-4. **Launch Jupyter Notebook:**
-   ```bash
-   jupyter notebook
-   ```
-
-5. **Open `PokemonClassification.ipynb` and run all cells**
-
-## Usage
-
-1. Open the Jupyter notebook `PokemonClassification.ipynb`
-2. Run cells sequentially from top to bottom
-3. The notebook will:
-   - Load and explore the Pokémon dataset
-   - Perform data preprocessing and feature engineering
-   - Train a Logistic Regression model
-   - Display model performance metrics
-   - Show visualizations and insights
-
-**Expected Output:**
-- Model accuracy: ~94.17%
-- Correlation heatmap of features
-- Feature importance analysis
-- Predictions on test data
+- Legendary Pokémon have higher base stats in every category. The gap is largest in **Total**, **Sp. Atk** and **Sp. Def**.
+- **Total** has the strongest correlation with Legendary status (0.50).
+- Total is the sum of the six individual stats, so it is highly correlated with them (multicollinearity).
+- Type 1 and Type 2 have weak correlation with Legendary status.
+- The stat distributions of the two classes overlap, so perfect separation is not expected.
 
 ## Results
 
-### Model Performance
+Test set: 240 Pokémon (220 non-Legendary, 20 Legendary).
 
-- **Algorithm:** Logistic Regression
-- **Accuracy:** 94.17%
-- **Train/Test Split:** 70/30 (stratified)
-- **Scaling:** MinMaxScaler for feature normalization
+| Metric | Value |
+|---|---|
+| Accuracy | 94.17% |
+| Baseline accuracy (always predict "non-Legendary") | 91.67% |
+| ROC-AUC | 0.984 |
+| Legendary precision | 0.875 (7 of 8 predicted Legendary were correct) |
+| Legendary recall | 0.35 (7 of 20 Legendary were found) |
+| Legendary F1 | 0.50 |
 
-### Key Insights
+**Confusion matrix**
 
-1. **Strong Predictors:** 
-   - Total base stats show the strongest correlation with Legendary status
-   - Individual stats (HP, Attack, Defense, Sp. Atk, Sp. Def, Speed) all contribute positively
+| | Predicted non-Legendary | Predicted Legendary |
+|---|---|---|
+| **Actual non-Legendary** | 219 | 1 |
+| **Actual Legendary** | 13 | 7 |
 
-2. **Feature Correlations:**
-   - High multicollinearity exists between Total stats and individual stats
-   - Attack and Sp. Atk show positive correlation
-   - Defense and Sp. Def are moderately correlated
+### How to read these results
 
-3. **Type Analysis:**
-   - Both Type 1 and Type 2 show weak correlation with Legendary status
-   - Dual-type Pokémon are slightly more likely to be Legendary
+- **Accuracy looks high, but the baseline is already 91.67%.** The model only adds about 2.5 percentage points over always guessing the majority class.
+- **The model ranks well but is too cautious at the 0.5 threshold.** A ROC-AUC of 0.98 means Legendary Pokémon almost always get higher scores than non-Legendary ones. However, few of them reach 0.5, so most are labelled non-Legendary.
+- **Example:** a Dragon/Psychic Pokémon with Total 700 and Sp. Atk 160 gets only a 35.4% probability, so the model predicts "non-Legendary" even though its stats look Legendary.
 
-4. **Mega Evolution:**
-   - Mega Pokémon show strong correlation with Legendary classification
-   - Only 65 Legendary Pokémon in the dataset (8.1%)
+### What drives the prediction
 
-### Sample Prediction
+Logistic Regression coefficients on scaled features:
 
-The model correctly predicts high-stat Pokémon as Legendary. For example, a Pokémon with stats:
-- Type: Dragon/Psychic
-- Total: 700
-- HP: 80, Attack: 130, Defense: 100
-- Sp. Atk: 160, Sp. Def: 120, Speed: 110
-- Generation: 3
+| Feature | Coefficient |
+|---|---|
+| Total | +3.89 |
+| Sp. Atk | +2.70 |
+| Speed | +2.11 |
+| Attack | +2.10 |
+| Sp. Def | +2.02 |
+| Defense | +1.76 |
+| HP | +1.13 |
+| Generation | +0.66 |
+| Type 2 | +0.16 |
+| Type 1 | −0.02 |
+| Dual Type | −0.19 |
+| Mega | −1.79 |
 
-**Prediction:** 35.4% probability of being Legendary (threshold: 50%)
+- Higher stats, especially Total, Sp. Atk and Speed, push the prediction toward Legendary.
+- `Mega` has a strong **negative** coefficient. Mega Evolutions have very high stats but are usually not Legendary, so the model learns to discount their stats.
+- Because Total and the individual stats are highly correlated, the individual coefficients should be read as a group, not one by one.
+
+## Next Steps
+
+- **Tune the decision threshold** (for example from the ROC or precision-recall curve) to find more Legendary Pokémon at an acceptable number of false positives.
+- Use a **stratified** train/test split and **cross-validation**, since the test set has only 20 Legendary Pokémon.
+- Try `class_weight="balanced"` to make the model pay more attention to the minority class.
+- Remove `Total` or the individual stats to reduce multicollinearity and make the coefficients easier to interpret.
+- One-hot encode the types instead of label encoding, since types have no natural order.
+
+## How to Run
+
+```bash
+git clone https://github.com/tbplong/PokemonClassification.git
+cd PokemonClassification
+pip install -r requirements.txt
+jupyter notebook PokemonClassification.ipynb
+```
+
+The notebook was first written in Google Colab and reads `sample_data/Pokemon.csv`. When running locally, change the path to `Pokemon.csv`.
 
 ## Project Structure
 
 ```
-pokemon-classification/
-│
-├── PokemonClassification.ipynb   # Main Jupyter notebook
-├── Pokemon.csv                    # Dataset (in sample_data/ if using Colab)
-├── README.md                      # This file
-└── requirements.txt              # Python dependencies (optional)
+PokemonClassification/
+├── PokemonClassification.ipynb   # Analysis, modelling and evaluation
+├── Pokemon.csv                   # Dataset
+├── requirements.txt              # Python dependencies
+└── README.md
 ```
 
-## Notes
+## Tech Stack
 
-- The notebook was originally created in Google Colab (note the `sample_data/` path)
-- The dataset includes Mega Evolutions but excludes Meganium and Yanmega when identifying Megas
-- Missing Type 2 values are filled with Type 1 (single-type Pokémon)
-- The Legendary column is converted to binary (0/1) for modeling
-
-## Contributing
-
-This is a personal portfolio project, but suggestions and feedback are welcome! Feel free to:
-- Open an issue for bugs or suggestions
-- Fork the repository and submit pull requests
-- Share your own improvements or variations
-
-## License
-
-This project is available under the MIT License. Feel free to use it for learning and portfolio purposes.
+Python, pandas, NumPy, scikit-learn, Matplotlib, seaborn
 
 ## Acknowledgments
 
-- Dataset source: Kaggle Pokémon Dataset
-- Pokémon and all related properties are © Nintendo, Game Freak, and The Pokémon Company
-- Created as a machine learning portfolio project
+- Dataset: Kaggle Pokémon dataset
+- Pokémon and all related names are © Nintendo, Game Freak and The Pokémon Company.
